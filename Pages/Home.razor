@@ -245,39 +245,43 @@
         }
     }
 
-    private async Task StartScanner()
+   private async Task StartScanner()
+{
+    if (isScanning)
+        return;
+
+    try
     {
-        try
-        {
-            scannerMessage = "Starting camera...";
+        scannerMessage = "Starting camera...";
 
-            scannerCallback ??=
-                DotNetObjectReference.Create(
-                    new ScannerCallback(result =>
-                    {
-                        scannedData = result;
-                        isScanning = false;
-                        scannerMessage = "Code scanned successfully!";
+        scannerCallback ??=
+            DotNetObjectReference.Create(
+                new ScannerCallback(result =>
+                {
+                    scannedData = result;
 
-                        InvokeAsync(StateHasChanged);
-                    })
-                );
+                    isScanning = false;
+                    scannerMessage = "Code scanned successfully!";
 
-            await JS.InvokeVoidAsync(
-                "smartScan.startScanner",
-                "reader",
-                scannerCallback
+                    InvokeAsync(StateHasChanged);
+                })
             );
 
-            isScanning = true;
-            scannerMessage = "Camera started. Point it at a code.";
-        }
-        catch (Exception ex)
-        {
-            isScanning = false;
-            scannerMessage = "Camera error: " + ex.Message;
-        }
+        await JS.InvokeVoidAsync(
+            "smartScan.startScanner",
+            "reader",
+            scannerCallback
+        );
+
+        isScanning = true;
+        scannerMessage = "Camera started. Point it at a code.";
     }
+    catch (Exception ex)
+    {
+        isScanning = false;
+        scannerMessage = "Camera error: " + ex.Message;
+    }
+}
 
     private async Task StopScanner()
     {
