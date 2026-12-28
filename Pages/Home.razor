@@ -1,4 +1,4 @@
-﻿@page "/"
+@page "/"
 @layout EmptyLayout
 @using System.Text
 @using Microsoft.JSInterop
@@ -245,43 +245,43 @@
         }
     }
 
-   private async Task StartScanner()
-{
-    if (isScanning)
-        return;
-
-    try
+    private async Task StartScanner()
     {
-        scannerMessage = "Starting camera...";
+        if (isScanning)
+            return;
 
-        scannerCallback ??=
-            DotNetObjectReference.Create(
-                new ScannerCallback(result =>
-                {
-                    scannedData = result;
+        try
+        {
+            scannerMessage = "Starting camera...";
 
-                    isScanning = false;
-                    scannerMessage = "Code scanned successfully!";
+            scannerCallback ??=
+                DotNetObjectReference.Create(
+                    new ScannerCallback(result =>
+                    {
+                        scannedData = result;
 
-                    InvokeAsync(StateHasChanged);
-                })
+                        isScanning = false;
+                        scannerMessage = "Code scanned successfully!";
+
+                        InvokeAsync(StateHasChanged);
+                    })
+                );
+
+            await JS.InvokeVoidAsync(
+                "smartScan.startScanner",
+                "reader",
+                scannerCallback
             );
 
-        await JS.InvokeVoidAsync(
-            "smartScan.startScanner",
-            "reader",
-            scannerCallback
-        );
-
-        isScanning = true;
-        scannerMessage = "Camera started. Point it at a code.";
+            isScanning = true;
+            scannerMessage = "Camera started. Point it at a code.";
+        }
+        catch (Exception ex)
+        {
+            isScanning = false;
+            scannerMessage = "Camera error: " + ex.Message;
+        }
     }
-    catch (Exception ex)
-    {
-        isScanning = false;
-        scannerMessage = "Camera error: " + ex.Message;
-    }
-}
 
     private async Task StopScanner()
     {
