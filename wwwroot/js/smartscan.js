@@ -260,28 +260,62 @@ window.smartScan.printAll = function (svgs) {
 
 
 
+
 window.smartScan.startScanner = async function (elementId, dotnetRef) {
 
     try {
 
+        // Stop previous scanner if running
         await window.smartScan.stopScanner();
 
-        const scanner = new Html5Qrcode(elementId);
+        const scanner = new Html5Qrcode(elementId, {
+            formatsToSupport: [
+                Html5QrcodeSupportedFormats.QR_CODE,
+                Html5QrcodeSupportedFormats.DATA_MATRIX,
+                Html5QrcodeSupportedFormats.CODE_128,
+                Html5QrcodeSupportedFormats.CODE_39,
+                Html5QrcodeSupportedFormats.EAN_13,
+                Html5QrcodeSupportedFormats.EAN_8
+            ]
+        });
 
         window.smartScan.activeScanner = scanner;
 
         let scanHandled = false;
 
-        await scanner.start(
-            { facingMode: "environment" },
-            {
-                fps: 15,
-                qrbox: {
-                    width: 250,
-                    height: 250
-                },
-                aspectRatio: 1.0
+        const config = {
+
+            // Faster scanning
+            fps: 20,
+
+            // Larger scanning area
+            qrbox: function (width, height) {
+
+                const size = Math.floor(
+                    Math.min(width, height) * 0.90
+                );
+
+                return {
+                    width: size,
+                    height: size
+                };
             },
+
+            aspectRatio: 1.0,
+
+            // Request higher camera resolution
+            videoConstraints: {
+                facingMode: "environment",
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+            }
+        };
+
+        await scanner.start(
+
+            { facingMode: "environment" },
+
+            config,
 
             async (decodedText, decodedResult) => {
 
@@ -292,10 +326,15 @@ window.smartScan.startScanner = async function (elementId, dotnetRef) {
                 console.log("SUCCESS SCANNED:", decodedText);
 
                 try {
+
                     await scanner.stop();
                     await scanner.clear();
-                } catch (error) {
-                    console.log(error);
+
+                }
+                catch (error) {
+
+                    console.log("Scanner cleanup:", error);
+
                 }
 
                 window.smartScan.activeScanner = null;
@@ -304,14 +343,17 @@ window.smartScan.startScanner = async function (elementId, dotnetRef) {
                     "ReceiveScan",
                     decodedText
                 );
+
             },
 
             (errorMessage) => {
+
                 // Ignore normal scanning errors.
+
             }
         );
 
-        console.log("Camera started successfully");
+        console.log("High-resolution scanner started");
 
     }
     catch (error) {
@@ -321,7 +363,9 @@ window.smartScan.startScanner = async function (elementId, dotnetRef) {
         window.smartScan.activeScanner = null;
 
         throw error;
+
     }
+
 };
 
 
